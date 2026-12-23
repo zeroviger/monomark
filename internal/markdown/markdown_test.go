@@ -162,6 +162,28 @@ func TestColoriCodiceEditor(t *testing.T) {
 	}
 }
 
+// I titoli, "#" compresi, hanno il colore dei titoli dell'anteprima; non
+// un "#" dentro il codice né il testo normale.
+func TestColoriTitoliEditor(t *testing.T) {
+	testo := "## Città\nTesto normale\n\nSottolineato\n===\n\n```bash\n# commento\n```\n"
+	caratteri := []rune(testo)
+	trovati := map[string]string{}
+	for _, c := range ColoriEditor(testo) {
+		trovati[string(caratteri[c.Inizio:c.Fine])] = c.Colore
+	}
+	for _, titolo := range []string{"## Città", "Sottolineato"} {
+		if trovati[titolo] != ColoreTitoli {
+			t.Errorf("%q non colorato come titolo (trovati: %v)", titolo, trovati)
+		}
+	}
+	if c := trovati["# commento"]; c == ColoreTitoli {
+		t.Error("il commento nel codice è colorato come un titolo")
+	}
+	if _, ok := trovati["Testo normale"]; ok {
+		t.Error("colorato il testo normale")
+	}
+}
+
 // La tabella ha la cornice completa e rispetta l'allineamento delle colonne.
 func TestTabellaCornice(t *testing.T) {
 	sorgente := "| Nome | Prezzo | Note |\n| :--- | ---: | :-: |\n| pane | 2 | x |\n| latte | 1,50 |\n"

@@ -23,6 +23,7 @@
 package markdown
 
 import (
+	"bytes"
 	"fmt"
 	"regexp"
 	"strings"
@@ -201,7 +202,7 @@ func (r *mdRender) blocco(n ast.Node) string {
 		case 3:
 			dim = "large"
 		}
-		return r.span(r.inline(n), "size", dim, "weight", "bold", "foreground", "accent")
+		return r.span(r.inline(n), "size", dim, "weight", "bold", "foreground", ColoreTitoli)
 
 	case *ast.Paragraph, *ast.TextBlock:
 		return r.inline(n)
@@ -464,13 +465,18 @@ type Colorato struct {
 	Corsivo      bool
 }
 
-// ColoriEditor trova i blocchi di codice nel testo della nota e
+// ColoreTitoli è il colore del tema dei titoli, nell'anteprima, in stampa
+// e nell'editor.
+const ColoreTitoli = "accent"
+
+// ColoriEditor trova i titoli e i blocchi di codice nel testo della nota e
 // restituisce i tratti da colorare nell'editor, con gli stessi colori
 // dell'anteprima.
 func ColoriEditor(testo string) []Colorato {
-	// Senza recinti di codice non c'è nulla da colorare: si evita di
-	// analizzare tutta la nota a ogni pausa nella scrittura.
-	if !strings.Contains(testo, "```") && !strings.Contains(testo, "~~~") {
+	// Senza titoli né recinti di codice non c'è nulla da colorare: si
+	// evita di analizzare tutta la nota a ogni pausa nella scrittura. "="
+	// e "-" sono i titoli sottolineati.
+	if !strings.ContainsAny(testo, "`~#=-") {
 		return nil
 	}
 	src := []byte(testo)
@@ -478,8 +484,20 @@ func ColoriEditor(testo string) []Colorato {
 
 	var out []Colorato
 	ast.Walk(doc, func(n ast.Node, entrando bool) (ast.WalkStatus, error) {
+		if !entrando {
+			return ast.WalkContinue, nil
+		}
+		if titolo, ok := n.(*ast.Heading); ok {
+			// Tutta la riga, "#" compresi: dall'inizio della prima riga del
+			// testo alla fine dell'ultima.
+			if linee := titolo.Lines(); linee.Len() > 0 {
+				inizio := bytes.LastIndexByte(src[:linee.At(0).Start], '\n') + 1
+				out = append(out, Colorato{inizio, linee.At(linee.Len() - 1).Stop, ColoreTitoli, false})
+			}
+			return ast.WalkSkipChildren, nil
+		}
 		blocco, ok := n.(*ast.FencedCodeBlock)
-		if !entrando || !ok {
+		if !ok {
 			return ast.WalkContinue, nil
 		}
 

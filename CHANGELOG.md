@@ -7,6 +7,11 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e i
 
 ## [Non rilasciato]
 
+### Modificato
+
+- Nell'editor i titoli (`#`, `##`… e quelli sottolineati con `===` o `---`) sono scritti nel colore d'accento del tema,
+  come nell'anteprima, e si distinguono dal testo normale.
+
 ## [1.1.0] - 2026-11-26
 
 ### Aggiunto
