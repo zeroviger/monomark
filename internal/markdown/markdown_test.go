@@ -280,3 +280,22 @@ func TestLineaOrizzontale(t *testing.T) {
 		}
 	}
 }
+
+func TestRientro(t *testing.T) {
+	for riga, atteso := range map[string]int{
+		"Testo normale":                   0,
+		"• voce":                          2,
+		"12. voce numerata":               4,
+		"  • voce annidata":               4,
+		"   seguito della voce":           3,
+		"• " + casellaVuota + " attività": 4,
+		"▎ citazione":                     2,
+		"▎ • elenco in una citazione":     4,
+		"•senza spazio":                   0,
+		"2024. anno":                      6,
+	} {
+		if got := Rientro(riga); got != atteso {
+			t.Errorf("%q: %d, atteso %d", riga, got, atteso)
+		}
+	}
+}

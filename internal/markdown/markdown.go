@@ -265,6 +265,30 @@ func (r *mdRender) blocco(n ast.Node) string {
 	return r.blocchi(n, "\n\n")
 }
 
+// Rientro dice di quanti caratteri deve rientrare il seguito di una riga
+// dell'anteprima che va a capo: quelli del suo inizio fatto di spazi,
+// segni di elenco ("• ", "1. "), caselle delle attività e barre delle
+// citazioni. Così il testo di una voce d'elenco lunga continua sotto il
+// testo, non sotto il segno. 0 per una riga normale.
+func Rientro(riga string) int {
+	n := 0
+	resto := riga
+	for {
+		prima := resto
+		resto = strings.TrimLeft(resto, " ")
+		for _, segno := range []string{"• ", "▎ ", casellaSpuntata + " ", casellaVuota + " "} {
+			resto = strings.TrimPrefix(resto, segno)
+		}
+		if cifre := len(resto) - len(strings.TrimLeft(resto, "0123456789")); cifre > 0 && strings.HasPrefix(resto[cifre:], ". ") {
+			resto = resto[cifre+2:]
+		}
+		n += utf8.RuneCountInString(prima) - utf8.RuneCountInString(resto)
+		if resto == prima {
+			return n
+		}
+	}
+}
+
 // tabella allinea le colonne con spazi: il carattere è monospaziato.
 func (r *mdRender) tabella(t *extast.Table) string {
 	// Per ogni cella: il nodo e la lunghezza del suo testo, calcolata una

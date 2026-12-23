@@ -16,11 +16,16 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e i
 ### Modificato
 
 - Nell'anteprima le tabelle hanno l'aspetto di quelle di Strata: riquadro con il bordo arrotondato, intestazione in
-  grassetto su un fondo suo, righe sottili tra le celle. La stampa le disegna come prima.
+  grassetto su un fondo suo, righe sottili tra le celle. In stampa hanno lo stesso aspetto, con l'intestazione su
+  fondo grigio.
 
 ### Corretto
 
 - Nell'anteprima le tabelle più larghe della finestra non vengono più tagliate: il testo delle celle va a capo.
+- Nell'anteprima una voce d'elenco lunga, che va a capo, continua sotto il proprio testo invece che sotto il segno
+  dell'elenco; lo stesso per le attività, gli elenchi numerati e annidati e le citazioni.
+- In stampa le tabelle rispettano il margine destro scelto nelle impostazioni: le colonne si stringono e il testo
+  delle celle va a capo, invece di rompere la cornice oltre il margine.
 
 - Nell'editor i titoli (`#`, `##`… e quelli sottolineati con `===` o `---`) sono scritti nel colore d'accento del tema,
   come nell'anteprima, e si distinguono dal testo normale.

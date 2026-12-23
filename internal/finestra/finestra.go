@@ -21,6 +21,7 @@
 package finestra
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -73,6 +74,10 @@ type finestra struct {
 	// Ordine scelto per le tabelle della nota aperta, per posizione
 	// della tabella (tabelle.go).
 	ordinamenti map[int][]markdown.Ordine
+
+	// Tag che fanno rientrare il seguito delle righe d'elenco che vanno a
+	// capo, uno per numero di caratteri di rientro (rientraRighe).
+	tagRientri map[int]*gtk.TextTag
 
 	// Tag delle linee orizzontali (---): una riga di carattere minuscolo
 	// con lo sfondo a tutta larghezza.
@@ -364,6 +369,9 @@ func azione(app *gtk.Application, win *gtk.ApplicationWindow, nome, tasti string
 	}
 }
 
+// Margine sinistro di editor e anteprima, in pixel.
+const margineSinistro = 32
+
 // nuovaVistaTesto crea un'area di testo con a capo e margini comuni a
 // editor e anteprima.
 func nuovaVistaTesto() *gtk.TextView {
@@ -372,7 +380,7 @@ func nuovaVistaTesto() *gtk.TextView {
 	v.SetWrapMode(gtk.WrapWordChar)
 	v.SetTopMargin(24)
 	v.SetBottomMargin(24)
-	v.SetLeftMargin(32)
+	v.SetLeftMargin(margineSinistro)
 	v.SetRightMargin(32)
 	return v
 }
@@ -585,6 +593,9 @@ func (f *finestra) aggiornaAnteprima() {
 		if len(p.Immagini()) > 0 {
 			f.inserisciImmagini(inizio, fine, p.Immagini(), colori)
 		}
+		if !p.Codice() && !p.Riga() {
+			f.rientraRighe(inizio, fine)
+		}
 
 		// Gli attributi di paragrafo (sfondo, margini, spazi) valgono per le
 		// righe il cui primo carattere ha il tag: lo spazio sopra va sulla
@@ -725,4 +736,40 @@ func ricordaLista(visibile bool) error {
 		return err
 	}
 	return os.WriteFile(p, nil, 0o644)
+}
+
+// rientraRighe fa continuare sotto il testo, e non sotto il segno, le
+// righe d'elenco (e di citazione) dell'anteprima che vanno a capo: il
+// markup Pango non sa farlo, un tag di paragrafo sì. Il rientro è un
+// numero di caratteri (markdown.Rientro) e il carattere è a larghezza
+// fissa: basta misurarne uno.
+func (f *finestra) rientraRighe(inizio, fine int) {
+	buf := f.anteprima.Buffer()
+	l, _ := f.anteprima.CreatePangoLayout("M").PixelSize()
+	da, a := buf.IterAtOffset(inizio).Line(), buf.IterAtOffset(fine).Line()
+	for riga := da; riga <= a; riga++ {
+		primo, _ := buf.IterAtLine(riga)
+		ultimo := primo.Copy()
+		if !ultimo.EndsLine() {
+			ultimo.ForwardToLineEnd()
+		}
+		n := markdown.Rientro(buf.Text(primo, ultimo, false))
+		if n == 0 {
+			continue
+		}
+		if f.tagRientri == nil {
+			f.tagRientri = map[int]*gtk.TextTag{}
+		}
+		tag, ok := f.tagRientri[n]
+		if !ok {
+			tag = gtk.NewTextTag(fmt.Sprintf("rientro-%d", n))
+			buf.TagTable().Add(tag)
+			f.tagRientri[n] = tag
+		}
+		// Rimisurato ogni volta: carattere e dimensione possono cambiare.
+		// Con un rientro negativo Pango lascia la prima riga al margine e
+		// sposta le successive di tanto.
+		tag.SetObjectProperty("indent", -n*l)
+		buf.ApplyTag(tag, primo, ultimo)
+	}
 }

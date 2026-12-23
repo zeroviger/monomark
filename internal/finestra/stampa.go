@@ -20,6 +20,7 @@ package finestra
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/diamondburned/gotk4/pkg/cairo"
@@ -64,13 +65,30 @@ func carattereStampa(imp tema.Impostazioni) string {
 // Rientro del testo dentro lo sfondo dei blocchi di codice, in punti.
 const marginiCodice = 8.0
 
-// elementoStampa è una riga di testo, oppure uno spazio vuoto se riga è
-// nil. Con codice viene disegnato su fondo grigio a tutta larghezza.
+// Spazio tra il testo e i bordi di una cella di tabella, in punti.
+const (
+	margineCellaX = 6.0
+	margineCellaY = 3.0
+)
+
+// elementoStampa è una riga di testo, una riga di tabella, oppure uno
+// spazio vuoto se riga e tabella sono nil. Con codice viene disegnato su
+// fondo grigio a tutta larghezza.
 type elementoStampa struct {
 	riga     *pango.LayoutLine
+	tabella  *rigaTabella
 	altezza  float64
 	baseline float64 // distanza dalla cima alla linea di base del testo
 	codice   bool
+}
+
+// rigaTabella è una riga di una tabella stampata: una cella per colonna,
+// già larga quanto la sua colonna e andata a capo se serve. Una riga non
+// si divide tra due pagine.
+type rigaTabella struct {
+	celle        []*pango.Layout
+	x, larghezze []float64 // inizio e larghezza di ogni colonna
+	intestazione bool
 }
 
 // posizionato è un elemento con la sua altezza nella pagina.
@@ -132,6 +150,10 @@ func operazioneStampa(titolo, testo string) *gtk.PrintOperation {
 				elementi = append(elementi, elementoStampa{altezza: 1, codice: true})
 				continue
 			}
+			if t := p.DatiTabella(); t != nil {
+				elementi = append(elementi, righeTabella(t, larghezza, nuovoLayout)...)
+				continue
+			}
 			l := larghezza
 			if p.Codice() {
 				l -= 2 * marginiCodice
@@ -168,6 +190,10 @@ func operazioneStampa(titolo, testo string) *gtk.PrintOperation {
 		cr := ctx.CairoContext()
 		cr.Translate(x0, y0) // da qui in poi 0,0 è l'angolo dentro i margini
 		for _, e := range pagine[n] {
+			if e.tabella != nil {
+				disegnaRigaTabella(cr, e)
+				continue
+			}
 			if e.codice {
 				// Leggera sovrapposizione: niente righe chiare tra una riga e l'altra.
 				colore(cr, coloriStampa["lighter_background"])
@@ -245,6 +271,113 @@ func layoutStampa(ctx *gtk.PrintContext) *pango.Layout {
 	return l
 }
 
+// righeTabella prepara una tabella per la carta come l'anteprima: le
+// colonne prendono la loro larghezza naturale finché la tabella sta tra i
+// margini, altrimenti si stringono (larghezzeColonne) e il testo delle
+// celle va a capo. Senza, la tabella disegnata con i caratteri andrebbe a
+// capo tutta intera, rompendo la cornice oltre il margine destro.
+func righeTabella(t *markdown.Tabella, disponibile float64, nuovoLayout func(string, float64) *pango.Layout) []elementoStampa {
+	righe := [][]string{}
+	intestazione := make([]string, len(t.Intestazione))
+	for c, m := range t.Intestazione {
+		intestazione[c] = "<b>" + m + "</b>"
+	}
+	righe = append(righe, intestazione)
+	righe = append(righe, t.Righe...)
+
+	// Larghezza naturale di ogni colonna: la cella più larga, su una riga.
+	naturali := make([]float64, len(intestazione))
+	for _, riga := range righe {
+		for c, m := range riga {
+			l := nuovoLayout(m, -1)
+			l.SetWidth(-1)
+			w, _ := l.PixelSize()
+			naturali[c] = max(naturali[c], float64(w)+2*margineCellaX)
+		}
+	}
+	larghezze := larghezzeColonne(naturali, disponibile)
+	x := make([]float64, len(larghezze))
+	for c := 1; c < len(x); c++ {
+		x[c] = x[c-1] + larghezze[c-1]
+	}
+
+	allineamenti := map[string]pango.Alignment{"centro": pango.AlignCenter, "destra": pango.AlignRight}
+	var out []elementoStampa
+	for i, riga := range righe {
+		rt := &rigaTabella{x: x, larghezze: larghezze, intestazione: i == 0}
+		alta := 0.0
+		for c, m := range riga {
+			l := nuovoLayout(m, max(1, larghezze[c]-2*margineCellaX))
+			l.SetAlignment(allineamenti[t.Allineamenti[c]])
+			_, h := l.PixelSize()
+			alta = max(alta, float64(h))
+			rt.celle = append(rt.celle, l)
+		}
+		out = append(out, elementoStampa{tabella: rt, altezza: alta + 2*margineCellaY})
+	}
+	return out
+}
+
+// larghezzeColonne restringe le colonne perché la tabella stia in
+// disponibile: le colonne strette tengono la loro larghezza, lo spazio che
+// resta si divide in parti uguali tra quelle larghe, che vanno a capo.
+func larghezzeColonne(naturali []float64, disponibile float64) []float64 {
+	out := slices.Clone(naturali)
+	totale := 0.0
+	for _, n := range naturali {
+		totale += n
+	}
+	if totale <= disponibile || len(naturali) == 0 {
+		return out
+	}
+	larghe := make([]bool, len(naturali))
+	for i := range larghe {
+		larghe[i] = true
+	}
+	resta, quante := disponibile, len(naturali)
+	for cambiato := true; cambiato; {
+		cambiato = false
+		parte := resta / float64(quante)
+		for i, n := range naturali {
+			if larghe[i] && n <= parte {
+				larghe[i], cambiato = false, true
+				resta -= n
+				quante--
+			}
+		}
+	}
+	for i := range out {
+		if larghe[i] {
+			out[i] = resta / float64(quante)
+		}
+	}
+	return out
+}
+
+// disegnaRigaTabella disegna una riga di tabella: fondo grigio per
+// l'intestazione, il testo delle celle e una cornice sottile per ognuna.
+func disegnaRigaTabella(cr *cairo.Context, e posizionato) {
+	t := e.tabella
+	ultima := len(t.x) - 1
+	totale := t.x[ultima] + t.larghezze[ultima]
+	if t.intestazione {
+		colore(cr, coloriStampa["lighter_background"])
+		cr.Rectangle(0, e.y, totale, e.altezza)
+		cr.Fill()
+	}
+	colore(cr, coloriStampa["foreground"])
+	for c, l := range t.celle {
+		cr.MoveTo(t.x[c]+margineCellaX, e.y+margineCellaY)
+		pangocairo.ShowLayout(cr, l)
+	}
+	colore(cr, coloriStampa["muted"])
+	cr.SetLineWidth(0.5)
+	for c := range t.celle {
+		cr.Rectangle(t.x[c], e.y, t.larghezze[c], e.altezza)
+	}
+	cr.Stroke()
+}
+
 // impagina distribuisce gli elementi in pagine alte al massimo altezza.
 // Uno spazio vuoto non apre mai una pagina: in cima non serve.
 func impagina(elementi []elementoStampa, altezza float64) [][]posizionato {
@@ -252,7 +385,7 @@ func impagina(elementi []elementoStampa, altezza float64) [][]posizionato {
 	y := 0.0
 	for _, e := range elementi {
 		if y > 0 && y+e.altezza > altezza {
-			if e.riga == nil && !e.codice {
+			if e.riga == nil && e.tabella == nil && !e.codice {
 				continue
 			}
 			pagine = append(pagine, nil)

@@ -19,6 +19,7 @@
 package finestra
 
 import (
+	"slices"
 	"testing"
 
 	"monomark/internal/lingua"
@@ -53,5 +54,17 @@ func TestTestoPiede(t *testing.T) {
 		if got := testoPiede(formato, "Appunti", 2, 5); got != atteso {
 			t.Errorf("%s: %q, atteso %q", formato, got, atteso)
 		}
+	}
+}
+
+// Una tabella che sta tra i margini tiene le sue colonne; una più larga
+// le stringe, ma le colonne strette restano intere.
+func TestLarghezzeColonne(t *testing.T) {
+	if got := larghezzeColonne([]float64{50, 80}, 300); !slices.Equal(got, []float64{50, 80}) {
+		t.Errorf("sta già: %v", got)
+	}
+	got := larghezzeColonne([]float64{60, 900, 50, 500}, 500)
+	if !slices.Equal(got, []float64{60, 195, 50, 195}) {
+		t.Errorf("da stringere: %v", got)
 	}
 }
