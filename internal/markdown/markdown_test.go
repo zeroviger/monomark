@@ -299,3 +299,27 @@ func TestRientro(t *testing.T) {
 		}
 	}
 }
+
+// Le righe di un pezzo, prese una per una, sono markup valido e hanno il
+// rientro della riga dell'anteprima.
+func TestRigheMarkup(t *testing.T) {
+	sorgente := "- voce **in grassetto\n  su due righe**\n- altra\n\n> citazione\n> su due righe &amp; più\n"
+	for _, p := range InPezzi(sorgente, tema.Predefiniti()) {
+		righe := RigheMarkup(p.Markup())
+		if len(righe) != strings.Count(p.Markup(), "\n")+1 {
+			t.Errorf("%d righe per %q", len(righe), p.Markup())
+		}
+		for _, r := range righe {
+			if _, _, _, err := pango.ParseMarkup(r, 0); err != nil {
+				t.Errorf("riga non valida %q: %v", r, err)
+			}
+		}
+	}
+	righe := RigheMarkup(InPezzi("- voce lunga\n  seguito\n", tema.Predefiniti())[0].Markup())
+	if got := TestoMarkup(righe[0]); got != "• voce lunga" || Rientro(got) != 2 {
+		t.Errorf("prima riga %q", got)
+	}
+	if got := TestoMarkup(`<span foreground="#fff">a &amp; b</span>`); got != "a & b" {
+		t.Errorf("testo %q", got)
+	}
+}

@@ -25,6 +25,7 @@ package markdown
 import (
 	"bytes"
 	"fmt"
+	"html"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -287,6 +288,74 @@ func Rientro(riga string) int {
 			return n
 		}
 	}
+}
+
+// RigheMarkup divide il markup Pango di un pezzo nelle sue righe, ognuna
+// valida da sola: i tag aperti a fine riga (per esempio lo span di una
+// citazione) vengono chiusi e riaperti all'inizio della riga dopo. Serve
+// alla stampa, che fa un layout per riga per dargli il suo rientro.
+func RigheMarkup(markup string) []string {
+	var righe []string
+	var aperti []string // tag di apertura, nell'ordine
+	var riga strings.Builder
+	chiudi := func() {
+		for i := len(aperti) - 1; i >= 0; i-- {
+			nome := strings.TrimPrefix(aperti[i], "<")
+			if j := strings.IndexAny(nome, " >"); j >= 0 {
+				nome = nome[:j]
+			}
+			riga.WriteString("</" + nome + ">")
+		}
+	}
+	for i := 0; i < len(markup); i++ {
+		switch c := markup[i]; {
+		case c == '<':
+			fine := strings.IndexByte(markup[i:], '>')
+			if fine < 0 {
+				riga.WriteString(markup[i:])
+				i = len(markup)
+				continue
+			}
+			tag := markup[i : i+fine+1]
+			switch {
+			case strings.HasPrefix(tag, "</"):
+				if len(aperti) > 0 {
+					aperti = aperti[:len(aperti)-1]
+				}
+			case !strings.HasSuffix(tag, "/>"):
+				aperti = append(aperti, tag)
+			}
+			riga.WriteString(tag)
+			i += fine
+		case c == '\n':
+			chiudi()
+			righe = append(righe, riga.String())
+			riga.Reset()
+			riga.WriteString(strings.Join(aperti, ""))
+		default:
+			riga.WriteByte(c)
+		}
+	}
+	return append(righe, riga.String())
+}
+
+// TestoMarkup è il testo visibile di un markup Pango, senza tag.
+func TestoMarkup(markup string) string {
+	var sb strings.Builder
+	for {
+		i := strings.IndexByte(markup, '<')
+		if i < 0 {
+			sb.WriteString(markup)
+			break
+		}
+		sb.WriteString(markup[:i])
+		fine := strings.IndexByte(markup[i:], '>')
+		if fine < 0 {
+			break
+		}
+		markup = markup[i+fine+1:]
+	}
+	return html.UnescapeString(sb.String())
 }
 
 // tabella allinea le colonne con spazi: il carattere è monospaziato.

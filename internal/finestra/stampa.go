@@ -79,6 +79,7 @@ type elementoStampa struct {
 	tabella  *rigaTabella
 	altezza  float64
 	baseline float64 // distanza dalla cima alla linea di base del testo
+	x        float64 // scostamento della riga nel suo layout (rientro)
 	codice   bool
 }
 
@@ -139,6 +140,10 @@ func operazioneStampa(titolo, testo string) *gtk.PrintOperation {
 		// Una riga vuota tra i blocchi, alta come una riga di testo.
 		_, h := nuovoLayout(" ", larghezza).PixelSize()
 		spazio := float64(h)
+		// Larghezza di un carattere, in unità Pango: è a larghezza fissa.
+		carattere := nuovoLayout("M", -1)
+		carattere.SetWidth(-1)
+		larghezzaCarattere, _ := carattere.Size()
 
 		var elementi []elementoStampa
 		for i, p := range markdown.InPezzi(testo, coloriStampa) {
@@ -159,17 +164,37 @@ func operazioneStampa(titolo, testo string) *gtk.PrintOperation {
 				l -= 2 * marginiCodice
 				elementi = append(elementi, elementoStampa{altezza: marginiCodice, codice: true})
 			}
-			iter := nuovoLayout(p.SenzaImmagini(coloriStampa), l).Iter()
-			for {
-				y0, y1 := iter.LineYrange()
-				elementi = append(elementi, elementoStampa{
-					riga:     iter.Line(),
-					altezza:  pango.UnitsToDouble(y1 - y0),
-					baseline: pango.UnitsToDouble(iter.Baseline() - y0),
-					codice:   p.Codice(),
-				})
-				if !iter.NextLine() {
-					break
+			aggiungiRighe := func(layout *pango.Layout) {
+				iter := layout.Iter()
+				for {
+					y0, y1 := iter.LineYrange()
+					_, logico := iter.LineExtents()
+					elementi = append(elementi, elementoStampa{
+						riga:     iter.Line(),
+						x:        pango.UnitsToDouble(logico.X()),
+						altezza:  pango.UnitsToDouble(y1 - y0),
+						baseline: pango.UnitsToDouble(iter.Baseline() - y0),
+						codice:   p.Codice(),
+					})
+					if !iter.NextLine() {
+						break
+					}
+				}
+			}
+			markup := p.SenzaImmagini(coloriStampa)
+			if p.Codice() {
+				aggiungiRighe(nuovoLayout(markup, l))
+			} else {
+				// Una riga alla volta, perché in un layout il rientro vale
+				// per tutte: le voci d'elenco, le attività e le citazioni
+				// che vanno a capo continuano sotto il testo, come
+				// nell'anteprima (markdown.Rientro).
+				for _, riga := range markdown.RigheMarkup(markup) {
+					layout := nuovoLayout(riga, l)
+					if n := markdown.Rientro(markdown.TestoMarkup(riga)); n > 0 {
+						layout.SetIndent(-n * larghezzaCarattere)
+					}
+					aggiungiRighe(layout)
 				}
 			}
 			if p.Codice() {
@@ -206,7 +231,7 @@ func operazioneStampa(titolo, testo string) *gtk.PrintOperation {
 					x = marginiCodice
 				}
 				colore(cr, coloriStampa["foreground"])
-				cr.MoveTo(x, e.y+e.baseline)
+				cr.MoveTo(x+e.x, e.y+e.baseline)
 				pangocairo.ShowLayoutLine(cr, e.riga)
 			}
 		}
