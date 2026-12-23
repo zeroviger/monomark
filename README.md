@@ -3,8 +3,7 @@
 **English** · [Italiano](README.it.md)
 
 Markdown notes for the Linux desktop, written in Go with GTK 4.
-Designed for [Omarchy](https://omarchy.org): it follows the active theme and
-looks like the [Strata](https://github.com/lgse/strata) file manager.
+Designed for [Omarchy](https://omarchy.org): it follows the active theme.
 
 Every note is a plain `.md` file: no database, no proprietary format.
 Just write, and Monomark saves for you.
@@ -20,7 +19,7 @@ Just write, and Monomark saves for you.
   way at the next start.
 - **Markdown preview** in place of the editor (<kbd>Ctrl</kbd>+<kbd>E</kbd>
   switches between the two), with the GitHub extensions:
-  tables (sortable by clicking a header, as in Strata), strikethrough,
+  tables (sortable by clicking a header), strikethrough,
   task lists and autolinks. Code blocks are
   syntax-highlighted in both the preview and the editor. Local images
   (absolute paths, `~/`, `file://` or relative to the note) are shown and
@@ -51,7 +50,7 @@ Just write, and Monomark saves for you.
   (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`). Any language other than
   Italian gets English.
 - **Live theming**: colors from the active Omarchy theme, the JetBrains
-  Mono font and [Lucide](https://lucide.dev) icons, just like Strata.
+  Mono font and [Lucide](https://lucide.dev) icons.
   Switching theme updates the window without a restart.
 - **Settings** (the gear next to the X, or <kbd>Ctrl</kbd>+<kbd>,</kbd>), in a
   window in the middle of the app: font, size and line spacing of the
@@ -92,8 +91,9 @@ To see everything the preview can show, open [`esempio.md`](esempio.md)
 - **Go 1.27** or newer, with a C compiler (cgo)
 - The **JetBrains Mono** font (already installed on Omarchy)
 
-Omarchy and Strata are optional. Without Omarchy, Monomark uses the Tokyo
-Night colors. Without Strata's settings, text is 14 px.
+Omarchy is optional: without it, Monomark uses the Tokyo Night colors. The
+interface text size is read from `~/.config/strata/settings.toml` if it
+exists, otherwise it is 14 px.
 
 On Arch Linux:
 
@@ -140,7 +140,7 @@ install -Dm644 it.solla.monomark.svg ~/.local/share/icons/hicolor/scalable/apps/
 ```
 
 The `.desktop` file adds Monomark to the application menu and offers it as
-an app to open Markdown files with, for example from Strata. The SVG is the
+an app to open Markdown files with, for example from the file manager. The SVG is the
 app icon, used by the menu; the window has it even without installing,
 because it is also built into the program. Like every Linux program, the
 `monomark` file itself has no icon of its own in the file manager.
@@ -155,7 +155,7 @@ because it is also built into the program. Like every Linux program, the
 | Theme-colored icons (regenerated as needed) | `~/.cache/monomark/icone/` |
 | App icon, for when it is not installed | `~/.cache/monomark/app/` |
 | Colours read from the Omarchy theme | `~/.local/state/omarchy/current/theme/colors.toml` |
-| Text size read from Strata | `~/.config/strata/settings.toml`, key `text_size` |
+| Interface text size, if present | `~/.config/strata/settings.toml`, key `text_size` |
 | Settings chosen in Monomark (font, line spacing, margins, page number) | `~/.config/monomark/impostazioni.toml` |
 | Notes list hidden (exists only while it is) | `~/.local/state/monomark/lista-nascosta` |
 
@@ -179,7 +179,7 @@ the layout Go recommends for a command with supporting packages.
 | `internal/note/` | Notes on disk: reading, saving, moving, external and hidden files |
 | `internal/markdown/` | Markdown and HTML subset → Pango markup for the preview, code highlighting, image paths |
 | `internal/formato/` | Text edits behind the formatting menu |
-| `internal/tema/` | Omarchy theme colors and Strata text size |
+| `internal/tema/` | Omarchy theme colors, interface text size, settings |
 | `internal/lingua/` | System language detection and English translations |
 | `it.solla.monomark.svg`, `.desktop` | App icon and application menu entry |
 
@@ -189,7 +189,6 @@ the layout Go recommends for a command with supporting packages.
 - [goldmark](https://github.com/yuin/goldmark): Markdown parser
 - [Chroma](https://github.com/alecthomas/chroma): syntax highlighting
 - [Lucide](https://lucide.dev): icons, ISC license (see `internal/finestra/icone/LICENSE`)
-- [Strata](https://github.com/lgse/strata), which inspired the look
 
 ## License
 

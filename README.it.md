@@ -3,8 +3,7 @@
 [English](README.md) · **Italiano**
 
 Appunti in Markdown per il desktop Linux, scritti in Go con GTK 4.
-Pensato per [Omarchy](https://omarchy.org): segue il tema attivo e ha lo
-stesso aspetto del file manager [Strata](https://github.com/lgse/strata).
+Pensato per [Omarchy](https://omarchy.org): segue il tema attivo.
 
 Ogni nota è un normale file `.md`: niente database e nessun formato
 proprietario. Si scrive, e Monomark salva da solo.
@@ -21,7 +20,7 @@ proprietario. Si scrive, e Monomark salva da solo.
   tutta larghezza; al riavvio resta com'era.
 - **Anteprima Markdown** al posto dell'editor (<kbd>Ctrl</kbd>+<kbd>E</kbd>
   passa dall'uno all'altra), con le estensioni GitHub:
-  tabelle (ordinabili con un clic sull'intestazione, come in Strata),
+  tabelle (ordinabili con un clic sull'intestazione),
   barrato, liste di attività e link automatici. Nei blocchi di codice
   la sintassi è colorata, sia nell'anteprima sia nell'editor. Le immagini
   locali (percorso assoluto, `~/`, `file://` o relativo alla nota) vengono
@@ -53,7 +52,7 @@ proprietario. Si scrive, e Monomark salva da solo.
   (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`). Con lingue diverse
   dall'italiano si usa l'inglese.
 - **Tema dal vivo**: colori del tema Omarchy attivo, carattere JetBrains Mono
-  e icone [Lucide](https://lucide.dev) come Strata. Cambiando tema la
+  e icone [Lucide](https://lucide.dev). Cambiando tema la
   finestra si aggiorna senza riavvio.
 - **Impostazioni** (l'ingranaggio accanto alla X, o <kbd>Ctrl</kbd>+<kbd>,</kbd>),
   in una finestra al centro dell'app: carattere, dimensione e
@@ -94,8 +93,9 @@ Per vedere tutto ciò che l'anteprima sa mostrare, apri
 - **Go 1.27** o successivo, con un compilatore C (cgo)
 - Il carattere **JetBrains Mono** (su Omarchy è già installato)
 
-Omarchy e Strata non sono obbligatori. Senza Omarchy Monomark usa i colori
-di Tokyo Night. Senza le impostazioni di Strata il testo è a 14 px.
+Omarchy non è obbligatorio: senza, Monomark usa i colori di Tokyo Night. La
+dimensione del testo dell'interfaccia viene letta da
+`~/.config/strata/settings.toml`, se esiste; altrimenti è di 14 px.
 
 Su Arch Linux:
 
@@ -142,7 +142,7 @@ install -Dm644 it.solla.monomark.svg ~/.local/share/icons/hicolor/scalable/apps/
 ```
 
 Il file `.desktop` aggiunge Monomark al menu delle applicazioni e lo
-propone tra i programmi con cui aprire i file Markdown, per esempio da Strata.
+propone tra i programmi con cui aprire i file Markdown, per esempio dal file manager.
 L'SVG è l'icona dell'app, usata dal menu; la finestra ce l'ha anche senza
 installarla, perché è inclusa nel programma. Come ogni programma Linux, il
 file `monomark` in sé non ha un'icona propria nel file manager.
@@ -157,7 +157,7 @@ file `monomark` in sé non ha un'icona propria nel file manager.
 | Icone colorate secondo il tema (si rigenerano) | `~/.cache/monomark/icone/` |
 | Icona dell'app, per quando non è installata | `~/.cache/monomark/app/` |
 | Colori letti dal tema Omarchy | `~/.local/state/omarchy/current/theme/colors.toml` |
-| Dimensione del testo letta da Strata | `~/.config/strata/settings.toml`, chiave `text_size` |
+| Dimensione del testo dell'interfaccia, se c'è | `~/.config/strata/settings.toml`, chiave `text_size` |
 | Impostazioni scelte in Monomark (carattere, interlinea, margini, numero di pagina) | `~/.config/monomark/impostazioni.toml` |
 | Lista delle note nascosta (esiste solo finché lo è) | `~/.local/state/monomark/lista-nascosta` |
 
@@ -178,7 +178,7 @@ supporto.
 | `internal/note/` | Le note su disco: lettura, salvataggio, spostamento, file esterni e nascosti |
 | `internal/markdown/` | Markdown e sottoinsieme di HTML → markup Pango per l'anteprima, colori del codice, percorsi delle immagini |
 | `internal/formato/` | Modifiche al testo dietro il menu di formattazione |
-| `internal/tema/` | Colori del tema Omarchy e dimensione del testo di Strata |
+| `internal/tema/` | Colori del tema Omarchy, dimensione del testo dell'interfaccia, impostazioni |
 | `internal/lingua/` | Lingua del sistema e traduzioni inglesi |
 | `it.solla.monomark.svg`, `.desktop` | Icona dell'app e voce nel menu delle applicazioni |
 
@@ -188,7 +188,6 @@ supporto.
 - [goldmark](https://github.com/yuin/goldmark): parser Markdown
 - [Chroma](https://github.com/alecthomas/chroma): colorazione della sintassi
 - [Lucide](https://lucide.dev): icone, licenza ISC (vedi `internal/finestra/icone/LICENSE`)
-- [Strata](https://github.com/lgse/strata), da cui viene lo stile
 
 ## Licenza
 
