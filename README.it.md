@@ -21,7 +21,8 @@ proprietario. Si scrive, e Monomark salva da solo.
   tutta larghezza; al riavvio resta com'era.
 - **Anteprima Markdown** al posto dell'editor (<kbd>Ctrl</kbd>+<kbd>E</kbd>
   passa dall'uno all'altra), con le estensioni GitHub:
-  tabelle, barrato, liste di attività e link automatici. Nei blocchi di codice
+  tabelle (ordinabili con un clic sull'intestazione, come in Strata),
+  barrato, liste di attività e link automatici. Nei blocchi di codice
   la sintassi è colorata, sia nell'anteprima sia nell'editor. Le immagini
   locali (percorso assoluto, `~/`, `file://` o relativo alla nota) vengono
   mostrate e ridotte alla larghezza; quelle in rete non vengono scaricate.

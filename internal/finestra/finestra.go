@@ -70,9 +70,9 @@ type finestra struct {
 	// Tag dei blocchi di codice: sfondo a tutta larghezza e spazio sopra/sotto.
 	tagCodice, tagCodiceInizio, tagCodiceFine *gtk.TextTag
 
-	// Tag delle tabelle: niente a capo, la cornice resta intera e
-	// l'anteprima si scorre in orizzontale se la tabella è più larga.
-	tagTabella *gtk.TextTag
+	// Ordine scelto per le tabelle della nota aperta, per posizione
+	// della tabella (tabelle.go).
+	ordinamenti map[int][]markdown.Ordine
 
 	// Tag delle linee orizzontali (---): una riga di carattere minuscolo
 	// con lo sfondo a tutta larghezza.
@@ -257,9 +257,6 @@ func attiva(app *gtk.Application) *finestra {
 	tag.Add(f.tagCodice)
 	tag.Add(f.tagCodiceInizio)
 	tag.Add(f.tagCodiceFine)
-	f.tagTabella = gtk.NewTextTag("tabella")
-	f.tagTabella.SetObjectProperty("wrap-mode", gtk.WrapNone)
-	tag.Add(f.tagTabella)
 	f.tagRiga = gtk.NewTextTag("riga")
 	f.tagRiga.SetObjectProperty("size-points", 1.0)
 	// Niente interlinea sulla linea: lo sfondo la renderebbe più spessa.
@@ -476,6 +473,7 @@ func (f *finestra) aggiornaRiga(n *note.Nota) {
 // apri mostra una nota nell'editor senza segnarla come modificata.
 func (f *finestra) apri(n *note.Nota) {
 	f.corrente = n
+	f.ordinamenti = map[int][]markdown.Ordine{} // l'ordine delle tabelle vale per la nota
 	f.caricamento = true
 	buf := f.editor.Buffer()
 	buf.SetText(n.Testo())
@@ -555,6 +553,7 @@ func (f *finestra) aggiornaAnteprima() {
 	f.tagCodice.SetObjectProperty("paragraph-background", colori["lighter_background"])
 	f.tagRiga.SetObjectProperty("paragraph-background", colori["lighter_background"])
 	f.conImmagini = false
+	tabelle := 0
 
 	buf := f.anteprima.Buffer()
 	buf.SetText("")
@@ -571,6 +570,16 @@ func (f *finestra) aggiornaAnteprima() {
 		}
 		rigaPrima = p.Riga()
 		inizio := buf.EndIter().Offset()
+		if t := p.DatiTabella(); t != nil {
+			// Le tabelle sono widget nel testo (tabelle.go), da ridisegnare
+			// anche quando cambia la larghezza dell'anteprima.
+			larghezza := f.larghezzaImmagini()
+			f.conImmagini, f.larghezzaUsata = true, larghezza
+			ancora := buf.CreateChildAnchor(buf.EndIter())
+			f.anteprima.AddChildAtAnchor(f.widgetTabella(tabelle, t, larghezza), ancora)
+			tabelle++
+			continue
+		}
 		buf.InsertMarkup(buf.EndIter(), p.Markup())
 		fine := buf.EndIter().Offset()
 		if len(p.Immagini()) > 0 {
@@ -582,9 +591,6 @@ func (f *finestra) aggiornaAnteprima() {
 		// prima riga del blocco, quello sotto sull'ultima.
 		if p.Riga() {
 			buf.ApplyTag(f.tagRiga, buf.IterAtOffset(inizio), buf.IterAtOffset(fine))
-		}
-		if p.Tabella() && fine > inizio {
-			buf.ApplyTag(f.tagTabella, buf.IterAtOffset(inizio), buf.IterAtOffset(fine))
 		}
 		if p.Codice() && fine > inizio {
 			buf.ApplyTag(f.tagCodice, buf.IterAtOffset(inizio), buf.IterAtOffset(fine))

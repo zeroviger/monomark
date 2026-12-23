@@ -7,7 +7,16 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e i
 
 ## [Non rilasciato]
 
+### Aggiunto
+
+- Nell'anteprima le tabelle si ordinano come in Strata: un clic sull'intestazione ordina le righe per quella colonna
+  (i numeri come numeri, le celle vuote in fondo), un altro clic inverte l'ordine, Maiusc+clic aggiunge la colonna
+  alle altre. L'ordine vale finché si resta sulla nota e non cambia il file.
+
 ### Modificato
+
+- Nell'anteprima le tabelle hanno l'aspetto di quelle di Strata: riquadro con il bordo arrotondato, intestazione in
+  grassetto su un fondo suo, righe sottili tra le celle. La stampa le disegna come prima.
 
 - Nell'editor i titoli (`#`, `##`… e quelli sottolineati con `===` o `---`) sono scritti nel colore d'accento del tema,
   come nell'anteprima, e si distinguono dal testo normale.

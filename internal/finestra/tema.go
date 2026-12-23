@@ -144,6 +144,37 @@ popover .linguaggi button.voce-linguaggio:focus-visible {
 	background: @lighter_background;
 }
 
+/* Tabelle dell'anteprima, come in Strata */
+.tabella-md {
+	border: 1px solid alpha(@muted, 0.45);
+	border-radius: 8px;
+	background: @background;
+	margin: 2px 0;
+}
+.tabella-md .cella {
+	padding: 5px 10px;
+}
+.tabella-md .intestazione {
+	background: @lighter_background;
+	font-weight: 700;
+	border-bottom: 1px solid alpha(@muted, 0.45);
+	padding-top: 6px;
+	padding-bottom: 6px;
+}
+.tabella-md .intestazione:hover {
+	background: alpha(@accent, 0.18);
+}
+.tabella-md .intestazione.ordinata,
+.tabella-md .freccia-ordine {
+	color: @accent;
+}
+.tabella-md .colonna-interna {
+	border-right: 1px solid alpha(@muted, 0.45);
+}
+.tabella-md .riga-sotto {
+	border-top: 1px solid alpha(@muted, 0.45);
+}
+
 /* Riquadri a comparsa (menu di formattazione) */
 popover > contents {
 	background: @background;

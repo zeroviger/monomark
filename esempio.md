@@ -60,7 +60,7 @@ Senza linguaggio: Monomark prova a riconoscerlo da solo.
 
 ## Tabelle
 
-Le colonne seguono l'allineamento scritto nella seconda riga (`:---`, `:---:`, `---:`).
+Le colonne seguono l'allineamento scritto nella seconda riga (`:---`, `:---:`, `---:`). Nell'anteprima un clic sull'intestazione ordina le righe per quella colonna, un altro clic inverte l'ordine, Maiusc+clic aggiunge la colonna alle altre.
 
 | Funzione   | Tasti  | Prezzo |
 | :--------- | :----: | -----: |

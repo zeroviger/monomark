@@ -20,7 +20,8 @@ Just write, and Monomark saves for you.
   way at the next start.
 - **Markdown preview** in place of the editor (<kbd>Ctrl</kbd>+<kbd>E</kbd>
   switches between the two), with the GitHub extensions:
-  tables, strikethrough, task lists and autolinks. Code blocks are
+  tables (sortable by clicking a header, as in Strata), strikethrough,
+  task lists and autolinks. Code blocks are
   syntax-highlighted in both the preview and the editor. Local images
   (absolute paths, `~/`, `file://` or relative to the note) are shown and
   scaled to fit; images on the web are not downloaded. The HTML used in

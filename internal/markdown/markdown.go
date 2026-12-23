@@ -51,6 +51,7 @@ type Pezzo struct {
 	markup   string
 	codice   bool
 	tabella  bool       // disegnata con caratteri: non deve andare a capo
+	celle    *Tabella   // la stessa tabella divisa in celle, per l'anteprima
 	riga     bool       // linea orizzontale (---): disegnata a tutta larghezza
 	immagini []Immagine // in ordine, una per ogni SegnoImmagine nel markup
 }
@@ -63,6 +64,11 @@ func (p Pezzo) Codice() bool { return p.codice }
 
 // Tabella dice se il pezzo è una tabella, che non deve andare a capo.
 func (p Pezzo) Tabella() bool { return p.tabella }
+
+// DatiTabella è la tabella divisa in celle, o nil se il pezzo non è una
+// tabella. L'anteprima la disegna con un widget; il markup resta per la
+// stampa.
+func (p Pezzo) DatiTabella() *Tabella { return p.celle }
 
 // Riga dice se il pezzo è una linea orizzontale a tutta larghezza.
 func (p Pezzo) Riga() bool { return p.riga }
@@ -123,8 +129,11 @@ func InPezzi(sorgente string, colori map[string]string) []Pezzo {
 		case *ast.FencedCodeBlock, *ast.CodeBlock:
 			pezzi = append(pezzi, Pezzo{markup: r.codice(n), codice: true})
 		case *extast.Table:
+			t := n.(*extast.Table)
 			r.immagini = nil
-			pezzi = append(pezzi, Pezzo{markup: r.tabella(n.(*extast.Table)), tabella: true, immagini: r.immagini})
+			markup := r.tabella(t)
+			immagini := r.immagini
+			pezzi = append(pezzi, Pezzo{markup: markup, tabella: true, immagini: immagini, celle: r.celleTabella(t)})
 		case *ast.ThematicBreak:
 			pezzi = append(pezzi, pezzoRiga)
 		case *ast.HTMLBlock:
@@ -316,6 +325,57 @@ func (r *mdRender) tabella(t *extast.Table) string {
 	}
 	out = append(out, linea("└", "┴", "┘"))
 	return strings.Join(out, "\n")
+}
+
+// celleTabella divide la tabella in celle. Le immagini nelle celle
+// restano come testo: in una cella non c'è posto per mostrarle.
+func (r *mdRender) celleTabella(t *extast.Table) *Tabella {
+	tab := &Tabella{}
+	cellaInMarkup := func(c ast.Node) string {
+		prima := len(r.immagini)
+		m := r.inline(c)
+		for _, img := range r.immagini[prima:] {
+			m = strings.Replace(m, SegnoImmagine, SegnapostoImmagine(img.descrizione, r.c), 1)
+		}
+		r.immagini = r.immagini[:prima]
+		return m
+	}
+	for riga := t.FirstChild(); riga != nil; riga = riga.NextSibling() {
+		var markup, testi []string
+		for c := riga.FirstChild(); c != nil; c = c.NextSibling() {
+			markup = append(markup, cellaInMarkup(c))
+			testi = append(testi, r.testo(c))
+		}
+		if tab.Intestazione == nil {
+			tab.Intestazione = markup
+			continue
+		}
+		tab.Righe = append(tab.Righe, markup)
+		tab.Testi = append(tab.Testi, testi)
+	}
+	colonne := len(tab.Intestazione)
+	for i := range tab.Righe {
+		for len(tab.Righe[i]) < colonne {
+			tab.Righe[i] = append(tab.Righe[i], "")
+			tab.Testi[i] = append(tab.Testi[i], "")
+		}
+		tab.Righe[i], tab.Testi[i] = tab.Righe[i][:colonne], tab.Testi[i][:colonne]
+	}
+	for i := range colonne {
+		a := ""
+		if i < len(t.Alignments) {
+			switch t.Alignments[i] {
+			case extast.AlignLeft:
+				a = "sinistra"
+			case extast.AlignCenter:
+				a = "centro"
+			case extast.AlignRight:
+				a = "destra"
+			}
+		}
+		tab.Allineamenti = append(tab.Allineamenti, a)
+	}
+	return tab
 }
 
 // allinea aggiunge gli spazi mancanti a una cella secondo l'allineamento
