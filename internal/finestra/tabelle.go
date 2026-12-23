@@ -22,6 +22,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gdk/v4"
 	"github.com/diamondburned/gotk4/pkg/glib/v2"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
+	"github.com/diamondburned/gotk4/pkg/pango"
 
 	"monomark/internal/markdown"
 )
@@ -30,6 +31,7 @@ import (
 // con il bordo arrotondato, intestazione su un fondo suo, righe tra le
 // celle. Un clic sull'intestazione ordina per quella colonna, un altro
 // clic inverte l'ordine, Maiusc+clic aggiunge la colonna alle altre.
+// Più larga dell'anteprima, le celle vanno a capo.
 // L'ordine scelto vale finché si resta sulla nota (f.ordinamenti, per
 // posizione della tabella nella nota): l'anteprima si ridisegna di
 // continuo mentre si scrive e non deve perderlo. Il file non cambia.
@@ -45,6 +47,23 @@ func (f *finestra) widgetTabella(n int, t *markdown.Tabella, larghezza int) gtk.
 			return 1
 		}
 		return 0
+	}
+
+	// Le celle vanno a capo quando la tabella è più larga dell'anteprima:
+	// anche dentro una parola, se serve, perché niente resti tagliato.
+	etichetta := func(markup string, c int) *gtk.Label {
+		l := gtk.NewLabel("")
+		l.SetMarkup(markup)
+		l.SetWrap(true)
+		l.SetWrapMode(pango.WrapWordChar)
+		l.SetXAlign(allineamento(c))
+		switch t.Allineamenti[c] {
+		case "centro":
+			l.SetJustify(gtk.JustifyCenter)
+		case "destra":
+			l.SetJustify(gtk.JustifyRight)
+		}
+		return l
 	}
 	// Classi comuni a ogni cella: la riga verticale a destra, tranne
 	// nell'ultima colonna.
@@ -64,10 +83,8 @@ func (f *finestra) widgetTabella(n int, t *markdown.Tabella, larghezza int) gtk.
 		ordine := f.ordinamenti[n]
 
 		for c, markup := range t.Intestazione {
-			etichetta := gtk.NewLabel("")
-			etichetta.SetMarkup(markup)
+			etichetta := etichetta(markup, c)
 			etichetta.SetHExpand(true)
-			etichetta.SetXAlign(allineamento(c))
 
 			testata := gtk.NewBox(gtk.OrientationHorizontal, 6)
 			testata.AddCSSClass("intestazione")
@@ -100,9 +117,7 @@ func (f *finestra) widgetTabella(n int, t *markdown.Tabella, larghezza int) gtk.
 
 		for r, indice := range t.OrdineRighe(ordine) {
 			for c, markup := range t.Righe[indice] {
-				cella := gtk.NewLabel("")
-				cella.SetMarkup(markup)
-				cella.SetXAlign(allineamento(c))
+				cella := etichetta(markup, c)
 				classi(cella, c)
 				if r > 0 {
 					cella.AddCSSClass("riga-sotto")
@@ -121,23 +136,18 @@ func (f *finestra) widgetTabella(n int, t *markdown.Tabella, larghezza int) gtk.
 	riquadro.SetOverflow(gtk.OverflowHidden) // gli angoli arrotondati tagliano l'intestazione
 	riquadro.Append(griglia)
 
-	// Più larga dell'anteprima, la tabella scorre in orizzontale.
-	scorri := gtk.NewScrolledWindow()
-	scorri.SetPolicy(gtk.PolicyAutomatic, gtk.PolicyNever)
-	scorri.SetPropagateNaturalWidth(true)
-	scorri.SetPropagateNaturalHeight(true)
-	scorri.SetMaxContentWidth(larghezza)
-	scorri.SetChild(riquadro)
 	// GtkTextView dà ai widget nel testo solo la loro misura minima, che
-	// per una finestra a scorrimento è quasi nulla: la larghezza va chiesta
-	// esplicitamente, quella naturale della tabella fino all'anteprima. Si
+	// con le celle che vanno a capo sarebbe strettissima: la larghezza va
+	// chiesta esplicitamente, quella naturale della tabella ma mai oltre
+	// l'anteprima, così le celle vanno a capo invece di essere tagliate. Si
 	// misura quando il widget è nell'anteprima, cioè con lo stile applicato,
 	// e di nuovo dopo un ordinamento (riempi).
 	misura := func() {
+		riquadro.SetSizeRequest(-1, -1)
 		_, naturale, _, _ := riquadro.Measure(gtk.OrientationHorizontal, -1)
-		scorri.SetSizeRequest(min(naturale, larghezza), -1)
+		riquadro.SetSizeRequest(min(naturale, larghezza), -1)
 	}
-	scorri.ConnectRealize(misura)
+	riquadro.ConnectRealize(misura)
 	dopoRiempi = misura
-	return scorri
+	return riquadro
 }
