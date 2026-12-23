@@ -7,6 +7,8 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e i
 
 ## [Non rilasciato]
 
+## [1.2.0] - 2026-12-23
+
 ### Aggiunto
 
 - Nell'anteprima le tabelle si ordinano come in Strata: un clic sull'intestazione ordina le righe per quella colonna
@@ -90,6 +92,7 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e i
 - Interfaccia in italiano o in inglese secondo la lingua del sistema.
 - Colori del tema Omarchy attivo, aggiornati dal vivo al cambio di tema, e dimensione del testo di Strata.
 
-[Non rilasciato]: https://github.com/zeroviger/monomark/compare/v1.1.0...HEAD
+[Non rilasciato]: https://github.com/zeroviger/monomark/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/zeroviger/monomark/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/zeroviger/monomark/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/zeroviger/monomark/releases/tag/v1.0.0

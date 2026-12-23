@@ -33,7 +33,7 @@ import (
 )
 
 // Versione del programma; manuale.sh la scrive in copertina del manuale.
-const versione = "1.1.0"
+const versione = "1.2.0"
 
 // Icona dell'app, nella radice come il file .desktop che la usa:
 // l'installazione le copia insieme.
